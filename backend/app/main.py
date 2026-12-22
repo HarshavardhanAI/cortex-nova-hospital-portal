@@ -7,7 +7,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-from app.api.v1 import auth, records, staff, system
+from app.api.v1 import auth, paramedics, records, staff, system
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -56,6 +56,7 @@ def create_app() -> FastAPI:
 
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(paramedics.router, prefix="/api/v1")
     app.include_router(staff.router, prefix="/api/v1")
     app.include_router(records.router, prefix="/api/v1")
     return app

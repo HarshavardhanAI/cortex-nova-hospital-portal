@@ -7,6 +7,7 @@ from app.models.clinical_record import (
     VerificationStatus,
 )
 from app.models.hospital import Hospital
+from app.models.paramedic_request import ParamedicRequest, ParamedicRequestStatus
 from app.models.user import StaffProfile, User, UserRole
 
 __all__ = [
@@ -15,6 +16,8 @@ __all__ = [
     "Device",
     "Hospital",
     "IdempotencyKey",
+    "ParamedicRequest",
+    "ParamedicRequestStatus",
     "RecordAccessLog",
     "RecordAssignment",
     "RefreshToken",

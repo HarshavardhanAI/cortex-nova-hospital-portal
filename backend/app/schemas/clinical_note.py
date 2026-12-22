@@ -132,6 +132,10 @@ class ClinicalRecordSummary(BaseModel):
     verification_status: str
     received_at: datetime
     encounter_timestamp: datetime | None
+    submitted_by_id: uuid.UUID | None = None
+    submitted_by_name: str | None = None
+    submitted_by_email: str | None = None
+    submitted_by_hospital: str | None = None
 
 
 class ClinicalRecordDetail(ClinicalRecordSummary):

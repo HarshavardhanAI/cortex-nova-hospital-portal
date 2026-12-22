@@ -71,6 +71,12 @@ class ClinicalRecord(Base):
     record_status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False, index=True)
     schema_version: Mapped[str] = mapped_column(String(16), default="v2", nullable=False)
     department: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    submitted_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("paramedic_requests.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    submitted_by_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    submitted_by_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    submitted_by_hospital: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     hospital = relationship("Hospital", back_populates="clinical_records")

@@ -8,10 +8,11 @@ from pydantic import ValidationError
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
-from app.api.deps import get_client_ip, get_current_device, get_current_user
+from app.api.deps import get_client_ip, get_current_user, get_ingest_principal
 from app.db.session import get_db
 from app.models.audit import AuditAction, RecordAccessLog
 from app.models.clinical_record import ClinicalRecord, Device, RecordAssignment, VerificationStatus
+from app.models.paramedic_request import ParamedicRequest
 from app.models.user import User, UserRole
 from app.schemas.clinical_note import (
     ClinicalNoteIngest,
@@ -44,6 +45,10 @@ def _to_summary(rec: ClinicalRecord) -> ClinicalRecordSummary:
         verification_status=rec.verification_status.value,
         received_at=rec.received_at,
         encounter_timestamp=rec.encounter_timestamp,
+        submitted_by_id=rec.submitted_by_id,
+        submitted_by_name=rec.submitted_by_name,
+        submitted_by_email=rec.submitted_by_email,
+        submitted_by_hospital=rec.submitted_by_hospital,
     )
 
 
@@ -83,9 +88,10 @@ def ingest_record(
     response: Response,
     raw_payload: dict[str, Any] = Body(...),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-    device: Device = Depends(get_current_device),
+    principal: tuple[Device | None, ParamedicRequest | None] = Depends(get_ingest_principal),
     db: Session = Depends(get_db),
 ) -> IngestResponse:
+    device, paramedic = principal
     try:
         validated = ClinicalNoteIngest.model_validate(raw_payload)
     except ValidationError as exc:
@@ -96,6 +102,7 @@ def ingest_record(
     result, is_new = ingest_clinical_record(
         db=db,
         device=device,
+        paramedic=paramedic,
         raw_payload=raw_payload,
         validated=validated,
         idempotency_key=idempotency_key,

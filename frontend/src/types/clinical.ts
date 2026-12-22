@@ -42,6 +42,32 @@ export interface ClinicalRecordSummary {
   verification_status: 'VERIFIED' | 'PARTIAL_CHAIN' | 'UNVERIFIED' | 'MISMATCH';
   received_at: string;
   encounter_timestamp?: string | null;
+  submitted_by_id?: string | null;
+  submitted_by_name?: string | null;
+  submitted_by_email?: string | null;
+  submitted_by_hospital?: string | null;
+}
+
+export interface ParamedicRequestItem {
+  request_id: string;
+  name: string;
+  email: string;
+  hospital: string;
+  device_id: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
+  token_claimed_at?: string | null;
+  rejection_reason?: string | null;
+  created_at: string;
+  updated_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  last_seen_at?: string | null;
+}
+
+export interface ParamedicListResponse {
+  pending_count: number;
+  total: number;
+  items: ParamedicRequestItem[];
 }
 
 export interface ClinicalNotePayload {

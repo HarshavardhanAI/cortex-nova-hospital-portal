@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Activity, FileText, LogOut, ShieldCheck, Users, Wifi, WifiOff } from 'lucide-react';
+import { Activity, FileText, LogOut, Users, Wifi, WifiOff } from 'lucide-react';
+import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useConnectivity } from '../context/ConnectivityContext';
+import type { ParamedicListResponse } from '../types/clinical';
 
 function formatHonorificSpacing(name?: string): string {
   if (!name) return '';
@@ -12,29 +14,59 @@ function formatHonorificSpacing(name?: string): string {
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const { isOnline, apiAvailable, dbAvailable, reconnectedNotice } = useConnectivity();
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    if (user?.role !== 'CHIEF_DOCTOR' || !isOnline) return;
+    let active = true;
+    const fetchCount = () => {
+      apiFetch<ParamedicListResponse>('/paramedics/requests?status=PENDING')
+        .then((res) => {
+          if (active) setPendingCount(res.pending_count);
+        })
+        .catch(() => {
+          // ignore transient poll failures
+        });
+    };
+    fetchCount();
+    const timer = window.setInterval(fetchCount, 10000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [user?.role, isOnline]);
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">Cortex Nova</div>
-        <div className="sidebar-sub">Hospital Clinical Portal</div>
+        <div className="sidebar-sub">Hospital Server</div>
 
         <nav>
           <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <FileText size={17} />
-            Clinical Records
+            Clinical Record
           </NavLink>
           {user?.role === 'CHIEF_DOCTOR' && (
-            <>
-              <NavLink to="/staff" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                <Users size={17} />
-                Staff Management
-              </NavLink>
-              <NavLink to="/audit-logs" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                <ShieldCheck size={17} />
-                Audit Logs
-              </NavLink>
-            </>
+            <NavLink to="/manage-users" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <Users size={17} />
+              <span>Manage Users</span>
+              {pendingCount > 0 && (
+                <span
+                  style={{
+                    marginLeft: 'auto',
+                    background: '#f59e0b',
+                    color: '#0f172a',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                  }}
+                >
+                  {pendingCount}
+                </span>
+              )}
+            </NavLink>
           )}
         </nav>
 

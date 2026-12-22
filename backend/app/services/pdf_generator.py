@@ -118,6 +118,13 @@ def generate_clinical_record_pdf(record: ClinicalRecord, hospital: Hospital | No
             "Schema Version", _safe_str(record.schema_version),
         ],
     ]
+    if record.submitted_by_name or record.submitted_by_hospital:
+        enc_rows.append(
+            [
+                "Submitted By", _safe_str(record.submitted_by_name or "N/A"),
+                "Paramedic Hospital", _safe_str(record.submitted_by_hospital or "N/A"),
+            ]
+        )
     story.append(_styled_table(enc_rows, [1.2 * inch, 2.45 * inch, 1.2 * inch, 2.45 * inch]))
     story.append(Spacer(1, 6))
 

@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.models.audit import AuditAction, IdempotencyKey, RecordAccessLog
 from app.models.clinical_record import ClinicalRecord, Device, VerificationStatus
+from app.models.hospital import Hospital
+from app.models.paramedic_request import ParamedicRequest
 from app.schemas.clinical_note import ClinicalNoteIngest, IngestResponse
 from app.services.hash_verifier import compute_sha256_json, verify_clinical_note_hashes
 
@@ -41,7 +43,8 @@ def _derive_patient_reference(note: ClinicalNoteIngest) -> str | None:
 def ingest_clinical_record(
     *,
     db: Session,
-    device: Device,
+    device: Device | None = None,
+    paramedic: ParamedicRequest | None = None,
     raw_payload: dict[str, Any],
     validated: ClinicalNoteIngest,
     idempotency_key: str | None,
@@ -54,27 +57,46 @@ def ingest_clinical_record(
     effective_idem_key = (idempotency_key or "").strip() or validated.encounterId.strip()
     request_hash = compute_sha256_json(raw_payload)
 
-    existing_idem = (
-        db.query(IdempotencyKey)
-        .filter(
-            IdempotencyKey.device_id == device.id,
-            IdempotencyKey.idempotency_key == effective_idem_key,
-        )
-        .first()
-    )
-    if existing_idem is not None:
-        if existing_idem.request_hash != request_hash:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Idempotency-Key already used with a different clinical payload",
+    # Resolve hospital_id for the incoming record
+    if device is not None:
+        hospital_id = device.hospital_id
+        actor_label = device.device_identifier
+    elif paramedic is not None:
+        if paramedic.hospital_id is not None:
+            hospital_id = paramedic.hospital_id
+        else:
+            hosp = db.query(Hospital).first()
+            if hosp is None:
+                hosp = Hospital(hospital_name=paramedic.hospital, hospital_code="CNH-MAIN")
+                db.add(hosp)
+                db.flush()
+            hospital_id = hosp.id
+        actor_label = paramedic.email
+    else:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing ingest principal")
+
+    if device is not None:
+        existing_idem = (
+            db.query(IdempotencyKey)
+            .filter(
+                IdempotencyKey.device_id == device.id,
+                IdempotencyKey.idempotency_key == effective_idem_key,
             )
-        return IngestResponse(**existing_idem.response_body), False
+            .first()
+        )
+        if existing_idem is not None:
+            if existing_idem.request_hash != request_hash:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Idempotency-Key already used with a different clinical payload",
+                )
+            return IngestResponse(**existing_idem.response_body), False
 
     encounter_id = validated.encounterId.strip()
     existing_record = (
         db.query(ClinicalRecord)
         .filter(
-            ClinicalRecord.hospital_id == device.hospital_id,
+            ClinicalRecord.hospital_id == hospital_id,
             ClinicalRecord.encounter_id == encounter_id,
         )
         .first()
@@ -99,15 +121,17 @@ def ingest_clinical_record(
         )
 
     # Check last synced block from this device for optional chain-continuity verification
-    last_device_record = (
-        db.query(ClinicalRecord)
-        .filter(
-            ClinicalRecord.source_device_id == device.id,
-            ClinicalRecord.block_hash.isnot(None),
+    last_device_record = None
+    if device is not None:
+        last_device_record = (
+            db.query(ClinicalRecord)
+            .filter(
+                ClinicalRecord.source_device_id == device.id,
+                ClinicalRecord.block_hash.isnot(None),
+            )
+            .order_by(ClinicalRecord.received_at.desc())
+            .first()
         )
-        .order_by(ClinicalRecord.received_at.desc())
-        .first()
-    )
     known_prev_hash = last_device_record.block_hash if last_device_record else None
     verification = verify_clinical_note_hashes(raw_payload, known_previous_block_hash=known_prev_hash)
 
@@ -121,8 +145,8 @@ def ingest_clinical_record(
         root_encounter_id=_root_encounter_id(encounter_id),
         supersedes=validated.supersedes,
         patient_reference=_derive_patient_reference(validated),
-        source_device_id=device.id,
-        hospital_id=device.hospital_id,
+        source_device_id=device.id if device is not None else None,
+        hospital_id=hospital_id,
         received_at=now,
         encounter_timestamp=_parse_iso_datetime(validated.timestamp),
         clinical_data=clean_jsonb,
@@ -133,6 +157,10 @@ def ingest_clinical_record(
         record_status=validated.reviewStatus or "PENDING",
         schema_version="v2",
         department="Emergency Medicine",
+        submitted_by_id=paramedic.id if paramedic is not None else None,
+        submitted_by_name=paramedic.name if paramedic is not None else None,
+        submitted_by_email=paramedic.email if paramedic is not None else None,
+        submitted_by_hospital=paramedic.hospital if paramedic is not None else None,
     )
     db.add(record)
     db.flush()
@@ -148,15 +176,16 @@ def ingest_clinical_record(
         received_at=record.received_at,
     )
 
-    db.add(
-        IdempotencyKey(
-            device_id=device.id,
-            idempotency_key=effective_idem_key,
-            request_hash=request_hash,
-            clinical_record_id=record.id,
-            response_body=resp.model_dump(mode="json"),
+    if device is not None:
+        db.add(
+            IdempotencyKey(
+                device_id=device.id,
+                idempotency_key=effective_idem_key,
+                request_hash=request_hash,
+                clinical_record_id=record.id,
+                response_body=resp.model_dump(mode="json"),
+            )
         )
-    )
     db.add(
         RecordAccessLog(
             user_id=None,
@@ -164,7 +193,8 @@ def ingest_clinical_record(
             action=AuditAction.INGEST,
             ip_address=ip_address,
             details={
-                "device_identifier": device.device_identifier,
+                "actor": actor_label,
+                "submitted_by_name": paramedic.name if paramedic is not None else None,
                 "verification_status": record.verification_status.value,
             },
         )

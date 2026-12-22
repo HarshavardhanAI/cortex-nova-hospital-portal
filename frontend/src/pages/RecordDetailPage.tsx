@@ -106,6 +106,12 @@ export function RecordDetailPage() {
             <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
               Encounter: <strong>{record.encounter_id}</strong> · Unit: {data.unit || 'N/A'} · Clinician: {data.clinician || 'N/A'}
             </div>
+            {(record.submitted_by_name || record.submitted_by_hospital) && (
+              <div style={{ fontSize: 13, color: '#0f3d5e', marginTop: 4 }}>
+                Submitted by: <strong>{record.submitted_by_name || 'N/A'}</strong>
+                {record.submitted_by_email ? ` (${record.submitted_by_email})` : ''} · Hospital: {record.submitted_by_hospital || 'N/A'}
+              </div>
+            )}
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <span className={`badge ${record.verification_status === 'VERIFIED' ? 'badge-success' : record.verification_status === 'MISMATCH' ? 'badge-danger' : 'badge-warning'}`}>

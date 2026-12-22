@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.security import constant_time_equals, decode_access_token, sha256_token
 from app.db.session import get_db
 from app.models.clinical_record import Device
+from app.models.paramedic_request import ParamedicRequest, ParamedicRequestStatus
 from app.models.user import StaffProfile, User, UserRole
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -110,3 +111,77 @@ def get_current_device(
         )
     device.last_seen_at = datetime.now(timezone.utc)
     return device
+
+
+def get_current_paramedic(
+    authorization: str | None = Header(default=None),
+    x_device_token: str | None = Header(default=None, alias="X-Device-Token"),
+    db: Session = Depends(get_db),
+) -> ParamedicRequest:
+    raw_token = (x_device_token or "").strip()
+    if not raw_token and authorization and authorization.lower().startswith("bearer "):
+        raw_token = authorization[7:].strip()
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing authentication token",
+        )
+    token_digest = sha256_token(raw_token)
+    paramedic = (
+        db.query(ParamedicRequest)
+        .filter(ParamedicRequest.access_token_hash == token_digest)
+        .first()
+    )
+    if paramedic is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"status": "REVOKED", "message": "Invalid or revoked access token"},
+        )
+    if paramedic.status != ParamedicRequestStatus.APPROVED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"status": paramedic.status.value, "message": "Paramedic access is not active"},
+        )
+    paramedic.last_seen_at = datetime.now(timezone.utc)
+    return paramedic
+
+
+def get_ingest_principal(
+    authorization: str | None = Header(default=None),
+    x_device_token: str | None = Header(default=None, alias="X-Device-Token"),
+    db: Session = Depends(get_db),
+) -> tuple[Device | None, ParamedicRequest | None]:
+    """Authenticate record ingestion using either an approved ParamedicRequest bearer token or a registered Device token."""
+    raw_token = (x_device_token or "").strip()
+    if not raw_token and authorization and authorization.lower().startswith("bearer "):
+        raw_token = authorization[7:].strip()
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing authentication token",
+        )
+    token_digest = sha256_token(raw_token)
+
+    paramedic = (
+        db.query(ParamedicRequest)
+        .filter(ParamedicRequest.access_token_hash == token_digest)
+        .first()
+    )
+    if paramedic is not None:
+        if paramedic.status != ParamedicRequestStatus.APPROVED:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"status": paramedic.status.value, "message": "Paramedic access is not active"},
+            )
+        paramedic.last_seen_at = datetime.now(timezone.utc)
+        return None, paramedic
+
+    device = db.query(Device).filter(Device.token_hash == token_digest, Device.is_active.is_(True)).first()
+    if device is not None:
+        device.last_seen_at = datetime.now(timezone.utc)
+        return device, None
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid, pending, rejected, or revoked credentials",
+    )

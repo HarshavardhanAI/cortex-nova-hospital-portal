@@ -6,6 +6,7 @@ import { ConnectivityProvider } from './context/ConnectivityContext';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { ManageUsersPage } from './pages/ManageUsersPage';
 import { RecordDetailPage } from './pages/RecordDetailPage';
 import { StaffManagementPage } from './pages/StaffManagementPage';
 
@@ -29,6 +30,12 @@ function ProtectedRoutes() {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/records/:recordId" element={<RecordDetailPage />} />
+        <Route
+          path="/manage-users"
+          element={
+            user.role === 'CHIEF_DOCTOR' ? <ManageUsersPage /> : <Navigate to="/" replace />
+          }
+        />
         <Route
           path="/staff"
           element={

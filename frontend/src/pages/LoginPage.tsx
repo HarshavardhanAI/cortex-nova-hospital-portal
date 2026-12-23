@@ -32,12 +32,7 @@ export function LoginPage() {
     <div className="login-wrapper">
       <div className="login-card">
         <div style={{ marginBottom: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h1 style={{ margin: 0, fontSize: 22, color: '#0f3d5e' }}>Hospital Server</h1>
-            <span className={`badge ${isOnline ? 'badge-success' : 'badge-danger'}`}>
-              {isOnline ? 'ONLINE' : 'OFFLINE'}
-            </span>
-          </div>
+          <h1 style={{ margin: 0, fontSize: 22, color: '#0f3d5e' }}>Hospital Server</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: '#64748b' }}>
             Cortex Nova — Admin Login
           </p>

@@ -152,7 +152,7 @@ export function RecordDetailPage() {
       )}
 
       {data.vitals && data.vitals.length > 0 && (
-        <div className="card">
+        <div className="card" style={{ overflowX: 'auto' }}>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Vital Signs</h2>
           <table>
             <thead>
@@ -178,7 +178,7 @@ export function RecordDetailPage() {
       )}
 
       {data.allergiesStructured && data.allergiesStructured.length > 0 && (
-        <div className="card">
+        <div className="card" style={{ overflowX: 'auto' }}>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Allergies</h2>
           <table>
             <thead><tr><th>Allergen</th><th>Reaction</th><th>Severity</th></tr></thead>
@@ -196,7 +196,7 @@ export function RecordDetailPage() {
       )}
 
       {meds.length > 0 && (
-        <div className="card">
+        <div className="card" style={{ overflowX: 'auto' }}>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Medications</h2>
           <table>
             <thead><tr><th>Drug</th><th>Dose / Route</th><th>Status</th><th>Effective Time</th></tr></thead>
@@ -223,7 +223,7 @@ export function RecordDetailPage() {
       )}
 
       {procs.length > 0 && (
-        <div className="card">
+        <div className="card" style={{ overflowX: 'auto' }}>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Procedures</h2>
           <table>
             <thead><tr><th>Procedure</th><th>Status</th><th>Details</th><th>Time</th></tr></thead>
@@ -242,7 +242,7 @@ export function RecordDetailPage() {
       )}
 
       {data.observations && data.observations.length > 0 && (
-        <div className="card">
+        <div className="card" style={{ overflowX: 'auto' }}>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Clinical Observations</h2>
           <table>
             <thead><tr><th>Observation</th><th>Status</th><th>Time</th><th>Source</th></tr></thead>

@@ -58,11 +58,11 @@ def seed_development_data(db: Session) -> dict[str, str]:
         return user
 
     ensure_user(
-        email="chief@cortexnova.local",
+        email="admin",
         full_name="Dr. Elena Vance",
         role=UserRole.CHIEF_DOCTOR,
         employee_id="EMP-CHIEF-001",
-        password="ChiefPassword123!",
+        password="12345678",
         department="Emergency Medicine",
         designation="Chief Medical Officer",
         license_no="MD-90001",

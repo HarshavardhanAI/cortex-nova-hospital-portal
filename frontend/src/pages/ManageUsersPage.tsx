@@ -101,7 +101,7 @@ export function ManageUsersPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 22 }}>Manage Users</h1>
           <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
@@ -230,6 +230,7 @@ export function ManageUsersPage() {
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             gap: 8,
             padding: '12px 18px',
             borderBottom: '1px solid #e2e8f0',

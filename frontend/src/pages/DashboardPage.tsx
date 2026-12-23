@@ -70,7 +70,7 @@ export function DashboardPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
         <h1 style={{ margin: 0, fontSize: 22 }}>Incoming Clinical Records</h1>
         <button className="btn btn-outline" onClick={() => void fetchRecords()} disabled={!isOnline || loading}>
           <RefreshCw size={15} />
@@ -234,7 +234,7 @@ export function DashboardPage() {
         </table>
 
         {data && data.total > 0 && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '12px 16px' }}>
             <span style={{ fontSize: 13, color: '#64748b' }}>
               Page {page + 1} of {totalPages} ({data.total} records)
             </span>

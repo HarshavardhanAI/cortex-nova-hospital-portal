@@ -6,7 +6,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const { isOnline } = useConnectivity();
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -20,7 +20,7 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(username.trim(), password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid admin credentials');
     } finally {
@@ -32,7 +32,7 @@ export function LoginPage() {
     <div className="login-wrapper">
       <div className="login-card">
         <div style={{ marginBottom: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h1 style={{ margin: 0, fontSize: 22, color: '#0f3d5e' }}>Hospital Server</h1>
             <span className={`badge ${isOnline ? 'badge-success' : 'badge-danger'}`}>
               {isOnline ? 'ONLINE' : 'OFFLINE'}
@@ -60,32 +60,38 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 5 }}>
+            <label htmlFor="admin-username" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 5 }}>
               Admin
             </label>
             <input
+              id="admin-username"
               className="input"
               style={{ width: '100%' }}
-              type="email"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="chief@cortexnova.local"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter username"
             />
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 5 }}>
+            <label htmlFor="admin-password" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 5 }}>
               Pass
             </label>
             <input
+              id="admin-password"
               className="input"
               style={{ width: '100%' }}
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
+              placeholder="Enter password"
             />
           </div>
 
@@ -93,11 +99,6 @@ export function LoginPage() {
             {submitting ? 'Signing in...' : 'Submit'}
           </button>
         </form>
-
-        <div style={{ marginTop: 16, padding: 10, background: '#f8fafc', borderRadius: 8, fontSize: 12, color: '#475569' }}>
-          <strong>Demo Admin Account:</strong>
-          <div><code>chief@cortexnova.local</code> / <code>ChiefPassword123!</code></div>
-        </div>
       </div>
     </div>
   );

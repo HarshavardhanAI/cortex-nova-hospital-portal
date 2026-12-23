@@ -1,4 +1,4 @@
-def _admin_login(client, email="chief@cortexnova.local", password="ChiefPassword123!"):
+def _admin_login(client, email="admin", password="12345678"):
     return client.post("/api/v1/auth/login", json={"email": email, "password": password})
 
 

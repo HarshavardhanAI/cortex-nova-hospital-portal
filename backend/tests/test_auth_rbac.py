@@ -4,7 +4,7 @@ def _login(client, email: str, password: str):
 
 def test_login_and_me_for_all_roles(client):
     for email, pwd, expected_role in [
-        ("chief@cortexnova.local", "ChiefPassword123!", "CHIEF_DOCTOR"),
+        ("admin", "12345678", "CHIEF_DOCTOR"),
         ("doctor@cortexnova.local", "DoctorPassword123!", "DOCTOR"),
         ("nurse@cortexnova.local", "NursePassword123!", "NURSE"),
     ]:
@@ -24,7 +24,7 @@ def test_login_and_me_for_all_roles(client):
 
 
 def test_invalid_login_rejected(client):
-    resp = _login(client, "chief@cortexnova.local", "WrongPassword!")
+    resp = _login(client, "admin", "WrongPassword!")
     assert resp.status_code == 401
 
 
@@ -52,7 +52,7 @@ def test_refresh_rotation_and_csrf(client):
 
 
 def test_staff_rbac_enforcement(client):
-    chief_token = _login(client, "chief@cortexnova.local", "ChiefPassword123!").json()["access_token"]
+    chief_token = _login(client, "admin", "12345678").json()["access_token"]
     doc_token = _login(client, "doctor@cortexnova.local", "DoctorPassword123!").json()["access_token"]
     nurse_token = _login(client, "nurse@cortexnova.local", "NursePassword123!").json()["access_token"]
 

@@ -226,6 +226,7 @@ def get_record_detail(
 def download_record_pdf(
     request: Request,
     record_id: uuid.UUID,
+    inline: bool = Query(default=False),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
@@ -254,8 +255,9 @@ def download_record_pdf(
     db.commit()
 
     safe_filename = f"cortex-nova-{record.encounter_id.replace('#', '_')}.pdf"
+    disposition = "inline" if inline else "attachment"
     return StreamingResponse(
         iter([pdf_bytes]),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
+        headers={"Content-Disposition": f'{disposition}; filename="{safe_filename}"'},
     )

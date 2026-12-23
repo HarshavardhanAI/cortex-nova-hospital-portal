@@ -96,12 +96,13 @@ export async function apiFetch<T>(
   return (await resp.json()) as T;
 }
 
-export async function downloadRecordPdfBlob(recordId: string): Promise<Blob> {
+export async function downloadRecordPdfBlob(recordId: string, inline = false): Promise<Blob> {
   const headers = new Headers();
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
-  let resp = await fetch(`${API_BASE}/records/${recordId}/pdf`, {
+  const url = `${API_BASE}/records/${recordId}/pdf${inline ? '?inline=true' : ''}`;
+  let resp = await fetch(url, {
     headers,
     credentials: 'include',
   });
@@ -109,7 +110,7 @@ export async function downloadRecordPdfBlob(recordId: string): Promise<Blob> {
     const refreshed = await refreshSessionToken();
     if (refreshed) {
       headers.set('Authorization', `Bearer ${refreshed.access_token}`);
-      resp = await fetch(`${API_BASE}/records/${recordId}/pdf`, {
+      resp = await fetch(url, {
         headers,
         credentials: 'include',
       });

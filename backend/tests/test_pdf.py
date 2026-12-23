@@ -24,5 +24,15 @@ def test_pdf_generation_and_audit_log(client):
     )
     assert pdf_resp.status_code == 200
     assert pdf_resp.headers["content-type"] == "application/pdf"
+    assert pdf_resp.headers["content-disposition"].startswith("attachment;")
     assert pdf_resp.content.startswith(b"%PDF-")
     assert len(pdf_resp.content) > 1000
+
+    inline_resp = client.get(
+        f"/api/v1/records/{record_id}/pdf?inline=true",
+        headers={"Authorization": f"Bearer {doc_token}"},
+    )
+    assert inline_resp.status_code == 200
+    assert inline_resp.headers["content-type"] == "application/pdf"
+    assert inline_resp.headers["content-disposition"].startswith("inline;")
+    assert inline_resp.content.startswith(b"%PDF-")

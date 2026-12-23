@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { apiFetch, downloadRecordPdfBlob } from '../api/client';
@@ -35,6 +35,22 @@ export function RecordDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const printFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const printUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (printFrameRef.current) {
+        printFrameRef.current.remove();
+        printFrameRef.current = null;
+      }
+      if (printUrlRef.current) {
+        URL.revokeObjectURL(printUrlRef.current);
+        printUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!recordId) return;
@@ -75,6 +91,62 @@ export function RecordDetailPage() {
     }
   };
 
+  const handlePrintView = async () => {
+    if (!record || !isOnline) return;
+    const isMobileViewer =
+      typeof navigator !== 'undefined' &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const popup = isMobileViewer ? window.open('', '_blank') : null;
+
+    setPrinting(true);
+    setError(null);
+    try {
+      const blob = await downloadRecordPdfBlob(record.id, true);
+      if (printFrameRef.current) {
+        printFrameRef.current.remove();
+        printFrameRef.current = null;
+      }
+      if (printUrlRef.current) {
+        URL.revokeObjectURL(printUrlRef.current);
+      }
+      const url = URL.createObjectURL(blob);
+      printUrlRef.current = url;
+
+      if (popup) {
+        popup.location.href = url;
+        return;
+      }
+
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.visibility = 'hidden';
+      iframe.title = 'Clinical Record Print View';
+      iframe.onload = () => {
+        window.setTimeout(() => {
+          try {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+          } catch {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        }, 150);
+      };
+      iframe.src = url;
+      printFrameRef.current = iframe;
+      document.body.appendChild(iframe);
+    } catch (err) {
+      if (popup) popup.close();
+      setError(err instanceof Error ? err.message : 'Failed to open print view');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   if (loading) return <div className="card">Loading clinical record...</div>;
   if (error) return <div className="card" style={{ color: '#991b1b' }}>{error}</div>;
   if (!record) return <div className="card">Record not found.</div>;
@@ -90,8 +162,8 @@ export function RecordDetailPage() {
           <ArrowLeft size={15} /> Back to Records
         </Link>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn btn-outline" onClick={() => window.print()}>
-            <Printer size={15} /> Print View
+          <button className="btn btn-outline" disabled={!isOnline || printing} onClick={() => void handlePrintView()}>
+            <Printer size={15} /> {printing ? 'Preparing Print...' : 'Print View'}
           </button>
           <button className="btn btn-primary" disabled={!isOnline || downloading} onClick={() => void handleDownloadPdf()}>
             <Download size={15} /> {downloading ? 'Generating PDF...' : 'Generate PDF'}
@@ -266,15 +338,6 @@ export function RecordDetailPage() {
           <ul style={{ margin: 0, paddingLeft: 20 }}>
             {data.historicalContext.map((h, i) => <li key={i}>{h}</li>)}
           </ul>
-        </div>
-      )}
-
-      {data.handoverSummary && (
-        <div className="card">
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Handover Summary</h2>
-          <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 13, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
-            {JSON.stringify(data.handoverSummary, null, 2)}
-          </pre>
         </div>
       )}
 
